@@ -1,0 +1,60 @@
+# BAOBAB ART — конфигурация Apache (Timeweb)
+
+# ── Сжатие текстовых ответов ──
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/plain text/xml
+  AddOutputFilterByType DEFLATE application/javascript application/json
+  AddOutputFilterByType DEFLATE image/svg+xml
+</IfModule>
+
+# ── Кэширование в браузере ──
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType image/webp        "access plus 1 year"
+  ExpiresByType image/jpeg        "access plus 1 year"
+  ExpiresByType image/png         "access plus 1 year"
+  ExpiresByType image/svg+xml     "access plus 1 year"
+  ExpiresByType video/mp4         "access plus 1 year"
+  ExpiresByType text/css          "access plus 1 month"
+  ExpiresByType application/javascript "access plus 1 month"
+  # html не кэшируем — иначе правки не долетают до пользователя
+  ExpiresByType text/html         "access plus 0 seconds"
+</IfModule>
+
+<IfModule mod_headers.c>
+  <FilesMatch "\.(webp|jpg|jpeg|png|svg|mp4|woff2)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+
+  # ── Базовая безопасность ──
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+</IfModule>
+
+# ── Канонический домен: www → без www ──
+# ВНИМАНИЕ: принудительный редирект на HTTPS здесь НЕ делаем.
+# Timeweb терминирует SSL на nginx, до Apache запрос доходит как HTTP,
+# поэтому проверка %{HTTPS} даёт бесконечную петлю редиректов.
+# Редирект на HTTPS включается в панели Timeweb, на стороне nginx.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  RewriteCond %{HTTP_HOST} ^www\.baobab-art\.ru$ [NC]
+  RewriteRule ^(.*)$ https://baobab-art.ru/$1 [R=301,L]
+</IfModule>
+
+# ── MIME-типы (на случай, если сервер их не знает) ──
+<IfModule mod_mime.c>
+  AddType image/webp .webp
+  AddType video/mp4  .mp4
+</IfModule>
+
+# Закрываем доступ к служебным файлам
+<FilesMatch "^\.(htaccess|DS_Store)">
+  Require all denied
+</FilesMatch>
